@@ -17,6 +17,7 @@ import Stack from "@mui/material/Stack";
 import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
 import { useAuth } from "@/lib/auth/auth-context";
+import { useDebouncedSearchInput } from "@/lib/hooks/use-debounced-search-input";
 import {
   createCategory,
   deleteCategory,
@@ -24,7 +25,7 @@ import {
   updateCategory,
   type ListCategoriesResult,
 } from "@/lib/categories/categories-service";
-import { ApiError } from "@/lib/http/api-error";
+import { ApiError, getErrorMessage } from "@/lib/http/api-error";
 import type { Category, CategoryType } from "@/types/category";
 import { FeedbackSnackbar, type Feedback } from "@/components/common/FeedbackSnackbar";
 import { StatCard } from "@/components/common/StatCard";
@@ -35,7 +36,6 @@ import { CategoryFormDialog } from "@/components/categories/CategoryFormDialog";
 import { DeleteCategoryDialog } from "@/components/categories/DeleteCategoryDialog";
 
 const PAGE_SIZE = 10;
-const SEARCH_DEBOUNCE_MS = 400;
 
 type ListState =
   | { status: "loading" }
@@ -64,7 +64,6 @@ export function CategoriesView() {
   const page = Math.max(1, Number(searchParams.get("page") ?? "1") || 1);
   const search = searchParams.get("search") ?? "";
 
-  const [searchInput, setSearchInput] = useState(search);
   const [listState, setListState] = useState<ListState>({ status: "loading" });
   const [isFetching, startFetchTransition] = useTransition();
   const [isCreateOpen, setIsCreateOpen] = useState(false);
@@ -88,15 +87,9 @@ export function CategoriesView() {
     router.replace(queryString ? `${pathname}?${queryString}` : pathname, { scroll: false });
   }
 
-  useEffect(() => {
-    const handle = setTimeout(() => {
-      if (searchInput !== search) {
-        updateParams({ search: searchInput || undefined, page: undefined });
-      }
-    }, SEARCH_DEBOUNCE_MS);
-    return () => clearTimeout(handle);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [searchInput]);
+  const { searchInput, setSearchInput } = useDebouncedSearchInput(search, (value) =>
+    updateParams({ search: value || undefined, page: undefined })
+  );
 
   useEffect(() => {
     if (!accessToken) return;
@@ -150,11 +143,7 @@ export function CategoriesView() {
         await refetch();
         setDeleteTarget(null);
         setFeedback({ message: "This category was already deleted.", severity: "info" });
-      } else if (error instanceof ApiError) {
-        setDeleteError(error.message);
-      } else {
-        setDeleteError("Unable to delete this category. Please try again.");
-      }
+      } else setDeleteError(getErrorMessage(error, "Unable to delete this category. Please try again."));
     } finally {
       setIsDeleting(false);
       setBusyCategoryId(null);

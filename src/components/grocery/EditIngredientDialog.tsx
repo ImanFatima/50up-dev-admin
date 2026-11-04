@@ -16,7 +16,7 @@ import TextField from "@mui/material/TextField";
 import Tooltip from "@mui/material/Tooltip";
 import { useAuth } from "@/lib/auth/auth-context";
 import { createCategory, listCategoriesForSelection } from "@/lib/categories/categories-service";
-import { ApiError } from "@/lib/http/api-error";
+import { getErrorMessage } from "@/lib/http/api-error";
 import type { Category } from "@/types/category";
 import type { IngredientRecord } from "@/types/grocery";
 import { LoadingSpinner } from "@/components/common/LoadingSpinner";
@@ -96,11 +96,7 @@ export function EditIngredientDialog({ record, onClose, onSubmit }: EditIngredie
       await onSubmit(record.id, { name: trimmedName, categoryId });
       onClose();
     } catch (submitError) {
-      if (submitError instanceof ApiError) {
-        setError(submitError.details?.[0]?.message ?? submitError.message);
-      } else {
-        setError("Something went wrong. Please try again.");
-      }
+      setError(getErrorMessage(submitError, "Something went wrong. Please try again."));
     } finally {
       setIsSubmitting(false);
     }

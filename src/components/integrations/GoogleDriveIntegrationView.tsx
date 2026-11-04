@@ -10,7 +10,7 @@ import CloudOutlinedIcon from "@mui/icons-material/CloudOutlined";
 import Paper from "@mui/material/Paper";
 import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
-import { ApiError } from "@/lib/http/api-error";
+import { getErrorMessage } from "@/lib/http/api-error";
 import {
   disconnectGoogleDrive,
   getGoogleDriveConnectUrl,
@@ -76,7 +76,7 @@ export function GoogleDriveIntegrationView() {
     } catch (error) {
       setStatusState({
         status: "error",
-        message: error instanceof ApiError ? error.message : "Unable to load Google Drive status.",
+        message: getErrorMessage(error, "Unable to load Google Drive status."),
       });
     }
   }, []);
@@ -93,7 +93,7 @@ export function GoogleDriveIntegrationView() {
         if (!cancelled) {
           setStatusState({
             status: "error",
-            message: error instanceof ApiError ? error.message : "Unable to load Google Drive status.",
+            message: getErrorMessage(error, "Unable to load Google Drive status."),
           });
         }
       });
@@ -117,7 +117,7 @@ export function GoogleDriveIntegrationView() {
     } catch (error) {
       setFeedback({
         message:
-          error instanceof ApiError ? error.message : "Unable to start the Google Drive connection.",
+          getErrorMessage(error, "Unable to start the Google Drive connection."),
         severity: "error",
       });
       setIsConnecting(false);
@@ -133,7 +133,7 @@ export function GoogleDriveIntegrationView() {
       await refetchStatus();
     } catch (error) {
       setFeedback({
-        message: error instanceof ApiError ? error.message : "Unable to disconnect Google Drive.",
+        message: getErrorMessage(error, "Unable to disconnect Google Drive."),
         severity: "error",
       });
     } finally {

@@ -14,6 +14,7 @@ import Stack from "@mui/material/Stack";
 import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
 import { useAuth } from "@/lib/auth/auth-context";
+import { useDebouncedSearchInput } from "@/lib/hooks/use-debounced-search-input";
 import { listCategoriesForSelection } from "@/lib/categories/categories-service";
 import {
   createIngredientRecords,
@@ -23,7 +24,7 @@ import {
   type NewIngredientItemInput,
   type ListIngredientRecordsResult,
 } from "@/lib/grocery/grocery-service";
-import { ApiError } from "@/lib/http/api-error";
+import { getErrorMessage } from "@/lib/http/api-error";
 import type { Category } from "@/types/category";
 import type { IngredientRecord } from "@/types/grocery";
 import { FeedbackSnackbar, type Feedback } from "@/components/common/FeedbackSnackbar";
@@ -34,7 +35,6 @@ import { EditIngredientDialog } from "@/components/grocery/EditIngredientDialog"
 import { DeleteRecordDialog } from "@/components/grocery/DeleteRecordDialog";
 
 const PAGE_SIZE = 12;
-const SEARCH_DEBOUNCE_MS = 400;
 
 type ListState =
   | { status: "loading" }
@@ -52,7 +52,6 @@ export function GroceryListView() {
   const page = Math.max(1, Number(searchParams.get("page") ?? "1") || 1);
   const search = searchParams.get("search") ?? "";
 
-  const [searchInput, setSearchInput] = useState(search);
   const [listState, setListState] = useState<ListState>({ status: "loading" });
   const [categoriesState, setCategoriesState] = useState<CategoriesState>({ status: "loading" });
   const [isFetching, startFetchTransition] = useTransition();
@@ -76,15 +75,9 @@ export function GroceryListView() {
     router.replace(queryString ? `${pathname}?${queryString}` : pathname, { scroll: false });
   }
 
-  useEffect(() => {
-    const handle = setTimeout(() => {
-      if (searchInput !== search) {
-        updateParams({ search: searchInput || undefined, page: undefined });
-      }
-    }, SEARCH_DEBOUNCE_MS);
-    return () => clearTimeout(handle);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [searchInput]);
+  const { searchInput, setSearchInput } = useDebouncedSearchInput(search, (value) =>
+    updateParams({ search: value || undefined, page: undefined })
+  );
 
   useEffect(() => {
     if (!accessToken) return;
@@ -153,7 +146,7 @@ export function GroceryListView() {
       setFeedback({ message: result.message, severity: "success" });
     } catch (error) {
       setDeleteError(
-        error instanceof ApiError ? error.message : "Unable to delete this ingredient. Please try again."
+        getErrorMessage(error, "Unable to delete this ingredient. Please try again.")
       );
     } finally {
       setIsDeleting(false);

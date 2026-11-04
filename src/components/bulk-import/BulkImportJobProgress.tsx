@@ -8,7 +8,7 @@ import LinearProgress from "@mui/material/LinearProgress";
 import Paper from "@mui/material/Paper";
 import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
-import { ApiError } from "@/lib/http/api-error";
+import { getErrorMessage } from "@/lib/http/api-error";
 import { getBulkImportJob, resumeBulkImportJob } from "@/lib/bulk-import/bulk-import-service";
 import type { BulkImportJob } from "@/types/bulk-import";
 import { LoadingSpinner } from "@/components/common/LoadingSpinner";
@@ -62,7 +62,7 @@ export function BulkImportJobProgress({ jobId, onViewItems, onCompleted }: BulkI
         }
       } catch (pollError) {
         if (!cancelled) {
-          setError(pollError instanceof ApiError ? pollError.message : "Unable to load import progress.");
+          setError(getErrorMessage(pollError, "Unable to load import progress."));
         }
         return;
       }
@@ -86,7 +86,7 @@ export function BulkImportJobProgress({ jobId, onViewItems, onCompleted }: BulkI
       await resumeBulkImportJob(jobId);
       setIsStalled(false);
     } catch (resumeError) {
-      setError(resumeError instanceof ApiError ? resumeError.message : "Unable to resume the import.");
+      setError(getErrorMessage(resumeError, "Unable to resume the import."));
     } finally {
       setIsResuming(false);
     }

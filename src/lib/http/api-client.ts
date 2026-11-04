@@ -1,5 +1,5 @@
 import { env } from "@/config/env";
-import { ApiError, NetworkOrUnexpectedError, type ApiErrorPayload } from "@/lib/http/api-error";
+import { ApiError, NetworkOrUnexpectedError, apiErrorFromPayload } from "@/lib/http/api-error";
 import { getStoredAccessToken, setStoredAccessToken } from "@/lib/auth/token-store";
 
 interface ApiEnvelope<T, M> {
@@ -48,14 +48,20 @@ async function sendRequest(
   }
 }
 
+/** Proxies and gateways answer with their own non-JSON pages; map the common ones to something actionable. */
+function messageForUnreadableResponse(status: number): string {
+  if (status === 413) return "The request is too large for the server to accept. Try a smaller file.";
+  if (status === 502 || status === 503 || status === 504) {
+    return `The server is temporarily unavailable (status ${status}). Please try again shortly.`;
+  }
+  return `The server returned an unexpected response (status ${status}).`;
+}
+
 function throwIfErrorPayload(response: Response, payload: unknown): void {
   if (response.ok) return;
-  if (payload && typeof payload === "object" && "code" in payload) {
-    throw new ApiError(payload as ApiErrorPayload);
-  }
-  throw new NetworkOrUnexpectedError(
-    `The server returned an unexpected response (status ${response.status}).`
-  );
+  const apiError = apiErrorFromPayload(response.status, payload);
+  if (apiError) throw apiError;
+  throw new NetworkOrUnexpectedError(messageForUnreadableResponse(response.status));
 }
 
 async function performRequest<T, M>(
@@ -133,6 +139,26 @@ function refreshAccessTokenOnce(): Promise<string> {
 }
 
 /**
+ * Refreshes the access token and replays the request that 401'd. If the
+ * refresh itself fails, the original 401 is surfaced — it's more meaningful
+ * than the refresh error. If the refresh succeeds, whatever the replayed
+ * request fails with (a validation message, a 404, ...) is the real answer
+ * and must reach the user instead of the stale 401.
+ */
+async function retryWithRefreshedToken<T>(
+  originalError: unknown,
+  retry: (newToken: string) => Promise<T>
+): Promise<T> {
+  let newToken: string;
+  try {
+    newToken = await refreshAccessTokenOnce();
+  } catch {
+    throw originalError;
+  }
+  return retry(newToken);
+}
+
+/**
  * Wraps fetch for the Fettle API: always sends credentials (needed for the
  * httpOnly refresh_token cookie), attaches the current access token from the
  * shared token store, and throws ApiError for the { statusCode, code,
@@ -159,14 +185,7 @@ export async function apiFetchEnvelope<T, M = { requestId: string }>(
       throw error;
     }
 
-    try {
-      const newToken = await refreshAccessTokenOnce();
-      return await performRequest<T, M>(path, requestOptions, newToken);
-    } catch {
-      // Refresh (or the retry itself) failed — surface the original 401
-      // rather than the refresh error, it's the more meaningful message.
-      throw error;
-    }
+    return retryWithRefreshedToken(error, (newToken) => performRequest<T, M>(path, requestOptions, newToken));
   }
 }
 
@@ -191,13 +210,6 @@ export async function apiFetchBlob(path: string, options: ApiFetchOptions = {}):
       throw error;
     }
 
-    try {
-      const newToken = await refreshAccessTokenOnce();
-      return await performBlobRequest(path, requestOptions, newToken);
-    } catch {
-      // Refresh (or the retry itself) failed — surface the original 401
-      // rather than the refresh error, it's the more meaningful message.
-      throw error;
-    }
+    return retryWithRefreshedToken(error, (newToken) => performBlobRequest(path, requestOptions, newToken));
   }
 }

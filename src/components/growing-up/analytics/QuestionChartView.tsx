@@ -9,7 +9,7 @@ import ToggleButton from "@mui/material/ToggleButton";
 import ToggleButtonGroup from "@mui/material/ToggleButtonGroup";
 import Typography from "@mui/material/Typography";
 import { LineChart } from "@mui/x-charts/LineChart";
-import { ApiError } from "@/lib/http/api-error";
+import { getErrorMessage } from "@/lib/http/api-error";
 import { getQuestionChart } from "@/lib/survey-questions/survey-analytics-service";
 import type { ChartView, QuestionChartResult } from "@/types/survey-analytics";
 import type { SurveyQuestion } from "@/types/survey-question";
@@ -64,7 +64,7 @@ export function QuestionChartView({ question }: QuestionChartViewProps) {
         if (!cancelled) {
           setChartState({
             status: "error",
-            message: error instanceof ApiError ? error.message : "Unable to load chart data.",
+            message: getErrorMessage(error, "Unable to load chart data."),
           });
         }
       }

@@ -27,7 +27,7 @@ import Typography from "@mui/material/Typography";
 import { alpha } from "@mui/material/styles";
 import NextLink from "next/link";
 import { createCategory } from "@/lib/categories/categories-service";
-import { ApiError } from "@/lib/http/api-error";
+import { ApiError, getErrorMessage } from "@/lib/http/api-error";
 import { deleteRecipeImage, uploadRecipeImage, type RecipeFormPayload } from "@/lib/recipes/recipes-service";
 import type { CategorySummary, Recipe, RecipeDetail, RecipeIngredientLineDetail } from "@/types/recipe";
 import type { Category } from "@/types/category";
@@ -107,9 +107,11 @@ function imageStepErrorMessage(error: unknown): { message: string; showConnectDr
     if (error.code === "UNSUPPORTED_FILE_TYPE") {
       return { message: "Only JPEG, PNG, and WebP images are allowed.", showConnectDriveLink: false };
     }
-    return { message: error.message, showConnectDriveLink: false };
   }
-  return { message: "Something went wrong. Please try again.", showConnectDriveLink: false };
+  return {
+    message: getErrorMessage(error, "Something went wrong. Please try again."),
+    showConnectDriveLink: false,
+  };
 }
 
 export function RecipeFormDialog({
@@ -308,14 +310,10 @@ export function RecipeFormDialog({
       onImageChange?.(recipe);
       onClose();
     } catch (submitError) {
-      if (submitError instanceof ApiError) {
-        setError({
-          message: submitError.details?.[0]?.message ?? submitError.message,
-          showConnectDriveLink: false,
-        });
-      } else {
-        setError({ message: "Something went wrong. Please try again.", showConnectDriveLink: false });
-      }
+      setError({
+        message: getErrorMessage(submitError, "Something went wrong. Please try again."),
+        showConnectDriveLink: false,
+      });
     } finally {
       setIsSubmitting(false);
     }

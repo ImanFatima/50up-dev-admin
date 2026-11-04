@@ -10,7 +10,7 @@ import IconButton from "@mui/material/IconButton";
 import Link from "@mui/material/Link";
 import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
-import { ApiError, NetworkOrUnexpectedError } from "@/lib/http/api-error";
+import { getErrorMessage } from "@/lib/http/api-error";
 import { resetPassword } from "@/lib/auth/auth-service";
 import { PillTextField } from "@/components/auth/PillTextField";
 import { EyeIcon, EyeOffIcon, KeyIcon } from "@/components/icons";
@@ -39,19 +39,7 @@ interface FieldErrors {
 
 /** This same error covers several distinct backend cases (expired/used/wrong-portal/malformed) — deliberately generic, shown as-is. */
 function resetPasswordErrorMessage(error: unknown): { message: string; isInvalidToken: boolean } {
-  if (error instanceof ApiError) {
-    if (error.code === "INVALID_RESET_TOKEN") {
-      return { message: error.message, isInvalidToken: false };
-    }
-    if (error.code === "VALIDATION_ERROR") {
-      return { message: error.details?.[0]?.message ?? error.message, isInvalidToken: false };
-    }
-    return { message: error.message, isInvalidToken: false };
-  }
-  if (error instanceof NetworkOrUnexpectedError) {
-    return { message: error.message, isInvalidToken: false };
-  }
-  return { message: "Something went wrong. Please try again.", isInvalidToken: false };
+  return { message: getErrorMessage(error, "Something went wrong. Please try again."), isInvalidToken: false };
 }
 
 export function ResetPasswordForm() {

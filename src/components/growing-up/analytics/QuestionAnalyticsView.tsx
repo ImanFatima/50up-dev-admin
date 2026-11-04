@@ -5,7 +5,7 @@ import Alert from "@mui/material/Alert";
 import Chip from "@mui/material/Chip";
 import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
-import { ApiError } from "@/lib/http/api-error";
+import { getErrorMessage } from "@/lib/http/api-error";
 import { getSurveyQuestion } from "@/lib/survey-questions/survey-questions-service";
 import type { SurveyQuestion } from "@/types/survey-question";
 import { PageLoader } from "@/components/common/PageLoader";
@@ -42,7 +42,7 @@ export function QuestionAnalyticsView({ questionId }: QuestionAnalyticsViewProps
         if (!cancelled) {
           setState({
             status: "error",
-            message: error instanceof ApiError ? error.message : "Unable to load this question.",
+            message: getErrorMessage(error, "Unable to load this question."),
           });
         }
       }

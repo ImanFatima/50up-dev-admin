@@ -10,7 +10,7 @@ import DialogContent from "@mui/material/DialogContent";
 import DialogTitle from "@mui/material/DialogTitle";
 import Stack from "@mui/material/Stack";
 import TextField from "@mui/material/TextField";
-import { ApiError } from "@/lib/http/api-error";
+import { getErrorMessage } from "@/lib/http/api-error";
 import { LoadingSpinner } from "@/components/common/LoadingSpinner";
 
 interface CategoryFormDialogProps {
@@ -49,11 +49,7 @@ export function CategoryFormDialog({ open, title, initialName = "", onClose, onS
       await onSubmit(trimmed);
       onClose();
     } catch (submitError) {
-      if (submitError instanceof ApiError) {
-        setError(submitError.details?.[0]?.message ?? submitError.message);
-      } else {
-        setError("Something went wrong. Please try again.");
-      }
+      setError(getErrorMessage(submitError, "Something went wrong. Please try again."));
     } finally {
       setIsSubmitting(false);
     }

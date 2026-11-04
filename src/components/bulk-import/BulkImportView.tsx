@@ -8,7 +8,7 @@ import Pagination from "@mui/material/Pagination";
 import Paper from "@mui/material/Paper";
 import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
-import { ApiError } from "@/lib/http/api-error";
+import { getErrorMessage } from "@/lib/http/api-error";
 import { listBulkImportJobs } from "@/lib/bulk-import/bulk-import-service";
 import type { BulkImportJob } from "@/types/bulk-import";
 import { PageLoader } from "@/components/common/PageLoader";
@@ -57,7 +57,7 @@ export function BulkImportView() {
       } catch (error) {
         setListState({
           status: "error",
-          message: error instanceof ApiError ? error.message : "Unable to load import history.",
+          message: getErrorMessage(error, "Unable to load import history."),
         });
       }
     });

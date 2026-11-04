@@ -16,7 +16,7 @@ import TableHead from "@mui/material/TableHead";
 import TableRow from "@mui/material/TableRow";
 import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
-import { ApiError } from "@/lib/http/api-error";
+import { getErrorMessage } from "@/lib/http/api-error";
 import { listQuestionAnswers } from "@/lib/survey-questions/survey-analytics-service";
 import type { ListQuestionAnswersResult } from "@/lib/survey-questions/survey-analytics-service";
 import type { SurveyQuestion } from "@/types/survey-question";
@@ -70,7 +70,7 @@ export function QuestionAnswersView({ question }: QuestionAnswersViewProps) {
         if (!cancelled) {
           setState({
             status: "error",
-            message: error instanceof ApiError ? error.message : "Unable to load answers.",
+            message: getErrorMessage(error, "Unable to load answers."),
           });
         }
       }

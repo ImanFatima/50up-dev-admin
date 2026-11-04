@@ -14,7 +14,7 @@ import TableRow from "@mui/material/TableRow";
 import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
 import { BarChart } from "@mui/x-charts/BarChart";
-import { ApiError } from "@/lib/http/api-error";
+import { getErrorMessage } from "@/lib/http/api-error";
 import { getQuestionDistribution } from "@/lib/survey-questions/survey-analytics-service";
 import type { QuestionDistributionResult } from "@/types/survey-analytics";
 import type { SurveyQuestion } from "@/types/survey-question";
@@ -43,7 +43,7 @@ export function QuestionDistributionView({ question }: QuestionDistributionViewP
         if (!cancelled) {
           setState({
             status: "error",
-            message: error instanceof ApiError ? error.message : "Unable to load response distribution.",
+            message: getErrorMessage(error, "Unable to load response distribution."),
           });
         }
       }

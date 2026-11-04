@@ -14,8 +14,9 @@ import Stack from "@mui/material/Stack";
 import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
 import { useAuth } from "@/lib/auth/auth-context";
+import { useDebouncedSearchInput } from "@/lib/hooks/use-debounced-search-input";
 import { listCategoriesForSelection } from "@/lib/categories/categories-service";
-import { ApiError } from "@/lib/http/api-error";
+import { ApiError, getErrorMessage } from "@/lib/http/api-error";
 import {
   copyRecipe,
   createRecipe,
@@ -36,7 +37,6 @@ import { RecipeTypeTabs, type RecipeTypeFilter } from "@/components/recipes/Reci
 import { DeleteRecipeDialog } from "@/components/recipes/DeleteRecipeDialog";
 
 const PAGE_SIZE = 10;
-const SEARCH_DEBOUNCE_MS = 400;
 
 type ListState =
   | { status: "loading" }
@@ -67,7 +67,6 @@ export function RecipesView() {
   const typeFilter = parseTypeFilter(searchParams.get("type"));
   const isAddon = typeFilterToIsAddon(typeFilter);
 
-  const [searchInput, setSearchInput] = useState(search);
   const [listState, setListState] = useState<ListState>({ status: "loading" });
   const [isFetching, startFetchTransition] = useTransition();
   const [recipeCategoriesState, setRecipeCategoriesState] = useState<CategoriesState>({ status: "loading" });
@@ -94,15 +93,9 @@ export function RecipesView() {
     router.replace(queryString ? `${pathname}?${queryString}` : pathname, { scroll: false });
   }
 
-  useEffect(() => {
-    const handle = setTimeout(() => {
-      if (searchInput !== search) {
-        updateParams({ search: searchInput || undefined, page: undefined });
-      }
-    }, SEARCH_DEBOUNCE_MS);
-    return () => clearTimeout(handle);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [searchInput]);
+  const { searchInput, setSearchInput } = useDebouncedSearchInput(search, (value) =>
+    updateParams({ search: value || undefined, page: undefined })
+  );
 
   useEffect(() => {
     if (!accessToken) return;
@@ -206,7 +199,7 @@ export function RecipesView() {
       setEditingRecipe(detail);
     } catch (error) {
       setFeedback({
-        message: error instanceof ApiError ? error.message : "Unable to load this recipe. Please try again.",
+        message: getErrorMessage(error, "Unable to load this recipe. Please try again."),
         severity: "error",
       });
     } finally {
@@ -225,7 +218,7 @@ export function RecipesView() {
       setFeedback({ message: "Recipe deleted.", severity: "success" });
     } catch (error) {
       setDeleteError(
-        error instanceof ApiError ? error.message : "Unable to delete this recipe. Please try again."
+        getErrorMessage(error, "Unable to delete this recipe. Please try again.")
       );
     } finally {
       setIsDeleting(false);
@@ -249,7 +242,7 @@ export function RecipesView() {
         });
       } else {
         setFeedback({
-          message: error instanceof ApiError ? error.message : "Unable to duplicate this recipe. Please try again.",
+          message: getErrorMessage(error, "Unable to duplicate this recipe. Please try again."),
           severity: "error",
         });
       }

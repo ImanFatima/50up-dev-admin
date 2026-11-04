@@ -11,7 +11,7 @@ import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
 import NextLink from "next/link";
 import { useAuth } from "@/lib/auth/auth-context";
-import { ApiError, NetworkOrUnexpectedError } from "@/lib/http/api-error";
+import { ApiError, getErrorMessage } from "@/lib/http/api-error";
 import { PillTextField } from "@/components/auth/PillTextField";
 import { EyeIcon, EyeOffIcon, KeyIcon, MailIcon } from "@/components/icons";
 import { LoadingSpinner } from "@/components/common/LoadingSpinner";
@@ -35,15 +35,10 @@ function loginErrorMessage(error: unknown): string {
       case "RATE_LIMIT_EXCEEDED":
         return "Too many attempts. Please wait a moment and try again.";
       case "VALIDATION_ERROR":
-        return error.details?.[0]?.message ?? "Please check your details and try again.";
-      default:
-        return error.message || "Something went wrong. Please try again.";
+        return getErrorMessage(error, "Please check your details and try again.");
     }
   }
-  if (error instanceof NetworkOrUnexpectedError) {
-    return error.message;
-  }
-  return "Something went wrong. Please try again.";
+  return getErrorMessage(error, "Something went wrong. Please try again.");
 }
 
 export function LoginForm() {

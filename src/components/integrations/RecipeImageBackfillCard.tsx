@@ -13,7 +13,7 @@ import Paper from "@mui/material/Paper";
 import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
 import { apiFetch } from "@/lib/http/api-client";
-import { ApiError } from "@/lib/http/api-error";
+import { getErrorMessage } from "@/lib/http/api-error";
 import { LoadingSpinner } from "@/components/common/LoadingSpinner";
 
 interface BackfillResult {
@@ -21,14 +21,10 @@ interface BackfillResult {
   skipped: Array<{ recipeId: string; recipeName: string; categoryName: string; reason: string }>;
 }
 
+// The backend's message already covers validation failures and the 429 it
+// returns when the 2-per-5-minute throttle is hit — show it as-is.
 function backfillErrorMessage(error: unknown): string {
-  // ApiError already carries a safe, user-facing message for both validation
-  // failures and the 429 the backend returns when the 2-per-5-minute throttle
-  // is hit — show it as-is rather than rewriting it.
-  if (error instanceof ApiError) {
-    return error.message;
-  }
-  return "Unable to run the image backfill. Please try again.";
+  return getErrorMessage(error, "Unable to run the image backfill. Please try again.");
 }
 
 /**

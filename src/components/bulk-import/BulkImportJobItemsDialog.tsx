@@ -19,7 +19,7 @@ import TableHead from "@mui/material/TableHead";
 import TableRow from "@mui/material/TableRow";
 import Tabs from "@mui/material/Tabs";
 import Typography from "@mui/material/Typography";
-import { ApiError } from "@/lib/http/api-error";
+import { getErrorMessage } from "@/lib/http/api-error";
 import { listBulkImportJobItems } from "@/lib/bulk-import/bulk-import-service";
 import type { BulkImportItemStatus, BulkImportJobItem } from "@/types/bulk-import";
 import { PageLoader } from "@/components/common/PageLoader";
@@ -88,7 +88,7 @@ function BulkImportJobItemsContent({ jobId }: { jobId: string }) {
       } catch (error) {
         setItemsState({
           status: "error",
-          message: error instanceof ApiError ? error.message : "Unable to load import items.",
+          message: getErrorMessage(error, "Unable to load import items."),
         });
       }
     });

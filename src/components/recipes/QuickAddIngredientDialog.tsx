@@ -18,7 +18,7 @@ import { useAuth } from "@/lib/auth/auth-context";
 import { createCategory, listCategoriesForSelection } from "@/lib/categories/categories-service";
 import { createIngredientRecords } from "@/lib/grocery/grocery-service";
 import { listIngredients } from "@/lib/ingredients/ingredients-service";
-import { ApiError } from "@/lib/http/api-error";
+import { getErrorMessage } from "@/lib/http/api-error";
 import type { Category } from "@/types/category";
 import { LoadingSpinner } from "@/components/common/LoadingSpinner";
 import { CategoryFormDialog } from "@/components/categories/CategoryFormDialog";
@@ -107,11 +107,7 @@ export function QuickAddIngredientDialog({ open, onClose, onCreated }: QuickAddI
       setCategoryId("");
       onClose();
     } catch (submitError) {
-      if (submitError instanceof ApiError) {
-        setError(submitError.details?.[0]?.message ?? submitError.message);
-      } else {
-        setError("Something went wrong. Please try again.");
-      }
+      setError(getErrorMessage(submitError, "Something went wrong. Please try again."));
     } finally {
       setIsSubmitting(false);
     }

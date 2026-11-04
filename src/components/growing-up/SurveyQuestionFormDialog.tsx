@@ -15,7 +15,7 @@ import MenuItem from "@mui/material/MenuItem";
 import Stack from "@mui/material/Stack";
 import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
-import { ApiError } from "@/lib/http/api-error";
+import { getErrorMessage } from "@/lib/http/api-error";
 import { listSurveyQuestionCategories } from "@/lib/survey-questions/survey-questions-service";
 import {
   REPEAT_FREQUENCY_LABELS,
@@ -192,11 +192,7 @@ export function SurveyQuestionFormDialog({
       }
       onClose();
     } catch (submitError) {
-      if (submitError instanceof ApiError) {
-        setError(submitError.details?.[0]?.message ?? submitError.message);
-      } else {
-        setError("Something went wrong. Please try again.");
-      }
+      setError(getErrorMessage(submitError, "Something went wrong. Please try again."));
     } finally {
       setIsSubmitting(false);
     }

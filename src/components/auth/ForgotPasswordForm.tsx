@@ -8,7 +8,7 @@ import Button from "@mui/material/Button";
 import Link from "@mui/material/Link";
 import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
-import { ApiError, NetworkOrUnexpectedError } from "@/lib/http/api-error";
+import { getErrorMessage } from "@/lib/http/api-error";
 import { requestPasswordReset } from "@/lib/auth/auth-service";
 import { PillTextField } from "@/components/auth/PillTextField";
 import { MailIcon } from "@/components/icons";
@@ -16,17 +16,11 @@ import { LoadingSpinner } from "@/components/common/LoadingSpinner";
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
+// Both VALIDATION_ERROR (malformed email) and RATE_LIMIT_EXCEEDED (already
+// requested in the last 24h) return safe, deliberately-worded user-facing
+// text already — show it as-is rather than rewriting it.
 function forgotPasswordErrorMessage(error: unknown): string {
-  if (error instanceof ApiError) {
-    // Both VALIDATION_ERROR (malformed email) and RATE_LIMIT_EXCEEDED
-    // (already requested in the last 24h) return safe, deliberately-worded
-    // user-facing text already — show it as-is rather than rewriting it.
-    return error.details?.[0]?.message ?? error.message;
-  }
-  if (error instanceof NetworkOrUnexpectedError) {
-    return error.message;
-  }
-  return "Something went wrong. Please try again.";
+  return getErrorMessage(error, "Something went wrong. Please try again.");
 }
 
 export function ForgotPasswordForm() {

@@ -12,7 +12,7 @@ import Paper from "@mui/material/Paper";
 import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
 import UploadFileOutlinedIcon from "@mui/icons-material/UploadFileOutlined";
-import { ApiError } from "@/lib/http/api-error";
+import { getErrorMessage } from "@/lib/http/api-error";
 import {
   downloadBulkImportTemplate,
   exportBulkImportRecipes,
@@ -75,7 +75,7 @@ export function BulkImportUploadPanel({ onUploaded }: BulkImportUploadPanelProps
       setSelectedFile(null);
       onUploaded(result.jobId);
     } catch (error) {
-      setPickerError(error instanceof ApiError ? error.message : "Unable to upload the file.");
+      setPickerError(getErrorMessage(error, "Unable to upload the file."));
     } finally {
       setIsUploading(false);
     }
@@ -94,9 +94,7 @@ export function BulkImportUploadPanel({ onUploaded }: BulkImportUploadPanelProps
       }
     } catch (error) {
       setDownloadError(
-        error instanceof ApiError
-          ? error.message
-          : `Unable to download the ${kind === "template" ? "template" : "export"}.`
+        getErrorMessage(error, `Unable to download the ${kind === "template" ? "template" : "export"}.`)
       );
     } finally {
       setDownloadingKind(null);
