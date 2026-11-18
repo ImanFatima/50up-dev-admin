@@ -66,6 +66,6 @@ export function updateUserStatus(userId: string, status: UserStatus): Promise<Au
  */
 export function verifyUserEmail(userId: string): Promise<AuthUser> {
   return apiFetch<AuthUser>(`/admin/users/${userId}/verify-email`, {
-    method: "POST",
+    method: "PATCH",
   });
 }

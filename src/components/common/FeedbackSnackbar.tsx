@@ -19,13 +19,23 @@ interface FeedbackSnackbarProps {
 }
 
 const AUTO_HIDE_DURATION_MS = 2500;
+// Warnings carry something the user has to read and act on, which takes longer than a success tick.
+const WARNING_AUTO_HIDE_DURATION_MS = 12000;
 
-/** Shared transient toast for post-action feedback — top-right, auto-dismisses after 2.5s. */
+function autoHideDurationFor(feedback: Feedback | null): number | null {
+  if (feedback?.actionHref) return null;
+  return feedback?.severity === "warning" ? WARNING_AUTO_HIDE_DURATION_MS : AUTO_HIDE_DURATION_MS;
+}
+
+/**
+ * Shared transient toast for post-action feedback — top-right. Auto-dismisses after 2.5s (12s for
+ * warnings); stays until dismissed when it carries an action link.
+ */
 export function FeedbackSnackbar({ feedback, onClose }: FeedbackSnackbarProps) {
   return (
     <Snackbar
       open={Boolean(feedback)}
-      autoHideDuration={feedback?.actionHref ? null : AUTO_HIDE_DURATION_MS}
+      autoHideDuration={autoHideDurationFor(feedback)}
       onClose={onClose}
       anchorOrigin={{ vertical: "top", horizontal: "right" }}
     >

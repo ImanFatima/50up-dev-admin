@@ -8,6 +8,7 @@ import Tabs from "@mui/material/Tabs";
 const SETTINGS_TABS = [
   { label: "Integrations", href: "/settings/integrations" },
   { label: "Bulk Import/Export", href: "/settings/bulk-import" },
+  { label: "Activity Checklist", href: "/settings/activity-checklist" },
 ];
 
 export function SettingsTabs() {

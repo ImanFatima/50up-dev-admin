@@ -16,7 +16,6 @@ import DialogTitle from "@mui/material/DialogTitle";
 import Divider from "@mui/material/Divider";
 import FormControlLabel from "@mui/material/FormControlLabel";
 import IconButton from "@mui/material/IconButton";
-import Link from "@mui/material/Link";
 import MenuItem from "@mui/material/MenuItem";
 import Paper from "@mui/material/Paper";
 import Stack from "@mui/material/Stack";
@@ -25,7 +24,6 @@ import TextField from "@mui/material/TextField";
 import Tooltip from "@mui/material/Tooltip";
 import Typography from "@mui/material/Typography";
 import { alpha } from "@mui/material/styles";
-import NextLink from "next/link";
 import { createCategory } from "@/lib/categories/categories-service";
 import { ApiError, getErrorMessage } from "@/lib/http/api-error";
 import { deleteRecipeImage, uploadRecipeImage, type RecipeFormPayload } from "@/lib/recipes/recipes-service";
@@ -52,6 +50,12 @@ interface RecipeFormDialogProps {
   onUpdate: (id: string, input: RecipeFormPayload) => Promise<Recipe>;
   /** Fired when the image widget uploads/removes an image, so the card grid behind this dialog can reflect it without waiting for the dialog to close. */
   onImageChange?: (recipe: Recipe) => void;
+  /**
+   * Fired when the recipe was saved but its image upload/removal failed. The dialog closes right after:
+   * leaving it open on an error reads as "nothing was saved" and invites a duplicate re-submit, so the
+   * parent reports the partial success instead.
+   */
+  onImageStepFailed: (recipe: Recipe, failure: RecipeImageFailure) => void;
   /** Fired when the quick-add category action creates a category, so the list behind this dialog stays in sync for the next time it opens. */
   onCategoryCreated?: (category: Category) => void;
 }
@@ -98,8 +102,13 @@ function sumField(rows: IngredientRowState[], key: keyof Pick<IngredientRowState
   return Math.round(total * 10) / 10;
 }
 
-/** Narrow, user-facing text for the image step's failure modes — the recipe itself may already be saved by the time this happens. */
-function imageStepErrorMessage(error: unknown): { message: string; showConnectDriveLink: boolean } {
+export interface RecipeImageFailure {
+  message: string;
+  showConnectDriveLink: boolean;
+}
+
+/** Narrow, user-facing text for the image step's failure modes — the recipe itself is already saved by the time this happens. */
+function imageStepErrorMessage(error: unknown): RecipeImageFailure {
   if (error instanceof ApiError) {
     if (error.code === "GOOGLE_DRIVE_NOT_CONNECTED") {
       return { message: "Connect your Google Drive before uploading a recipe image.", showConnectDriveLink: true };
@@ -124,6 +133,7 @@ export function RecipeFormDialog({
   onCreate,
   onUpdate,
   onImageChange,
+  onImageStepFailed,
   onCategoryCreated,
 }: RecipeFormDialogProps) {
   const [name, setName] = useState(initialRecipe?.name ?? "");
@@ -155,14 +165,14 @@ export function RecipeFormDialog({
   const [imageUrl, setImageUrl] = useState<string | null>(initialRecipe?.imageUrl ?? null);
   const [pendingImageAction, setPendingImageAction] = useState<PendingImageAction>({ type: "none" });
   // Set once the recipe has actually been created on the backend (either it
-  // already existed, or the first Save in this session created it). Once
-  // set, a retry after a partial failure (recipe saved, image step failed)
-  // correctly updates that same recipe instead of creating a duplicate.
+  // already existed, or the first Save in this session created it), so any
+  // further save from this dialog updates that same recipe instead of
+  // creating a duplicate.
   const [createdRecipeId, setCreatedRecipeId] = useState<string | null>(initialRecipe?.id ?? null);
   const [rows, setRows] = useState<IngredientRowState[]>(
     initialRecipe && initialRecipe.ingredients.length > 0 ? initialRecipe.ingredients.map(createRow) : [createRow()]
   );
-  const [error, setError] = useState<{ message: string; showConnectDriveLink: boolean } | null>(null);
+  const [error, setError] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -239,7 +249,7 @@ export function RecipeFormDialog({
     const errors = validate();
     setFieldErrors(errors);
     if (Object.keys(errors).length > 0) {
-      setError({ message: "Please fill in the required fields highlighted below.", showConnectDriveLink: false });
+      setError("Please fill in the required fields highlighted below.");
       return;
     }
 
@@ -297,11 +307,13 @@ export function RecipeFormDialog({
           recipe = await deleteRecipeImage(recipe.id);
         }
       } catch (imageError) {
-        // The recipe itself is already saved at this point — surface the
-        // image failure specifically and let the admin retry just that part
-        // (createdRecipeId is already set, so retrying updates rather than
-        // re-creating).
-        setError(imageStepErrorMessage(imageError));
+        // The recipe itself is already saved at this point. Keeping the form
+        // open on an error would read as "nothing was saved" and the admin
+        // would submit it again, creating duplicates — so report the partial
+        // success to the parent and close; the image can be re-added by
+        // editing the recipe.
+        onImageStepFailed(recipe, imageStepErrorMessage(imageError));
+        onClose();
         return;
       }
 
@@ -310,10 +322,7 @@ export function RecipeFormDialog({
       onImageChange?.(recipe);
       onClose();
     } catch (submitError) {
-      setError({
-        message: getErrorMessage(submitError, "Something went wrong. Please try again."),
-        showConnectDriveLink: false,
-      });
+      setError(getErrorMessage(submitError, "Something went wrong. Please try again."));
     } finally {
       setIsSubmitting(false);
     }
@@ -338,19 +347,7 @@ export function RecipeFormDialog({
       <Box component="form" noValidate onSubmit={handleSubmit}>
         <DialogContent>
           <Stack spacing={2.5}>
-            {error && (
-              <Alert severity="error">
-                {error.message}
-                {error.showConnectDriveLink && (
-                  <>
-                    {" "}
-                    <Link component={NextLink} href="/settings/integrations">
-                      Go to Settings
-                    </Link>
-                  </>
-                )}
-              </Alert>
-            )}
+            {error && <Alert severity="error">{error}</Alert>}
 
             <FormControlLabel
               sx={{ alignSelf: "flex-start" }}

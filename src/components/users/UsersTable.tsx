@@ -1,3 +1,5 @@
+import Button from "@mui/material/Button";
+import HistoryOutlinedIcon from "@mui/icons-material/HistoryOutlined";
 import Stack from "@mui/material/Stack";
 import Table from "@mui/material/Table";
 import TableBody from "@mui/material/TableBody";
@@ -26,6 +28,8 @@ interface UsersTableProps {
   onRequestDeactivate: (user: AuthUser) => void;
   verifyingUserId: string | null;
   onVerifyEmail: (user: AuthUser) => void;
+  /** Opens her activity checklist history (view-only). */
+  onViewActivity: (user: AuthUser) => void;
 }
 
 const dateFormatter = new Intl.DateTimeFormat("en-US", {
@@ -71,6 +75,7 @@ export function UsersTable({
   onRequestDeactivate,
   verifyingUserId,
   onVerifyEmail,
+  onViewActivity,
 }: UsersTableProps) {
   return (
     <TableContainer sx={{ overflowX: "auto" }}>
@@ -102,6 +107,7 @@ export function UsersTable({
               sortOrder={sortOrder}
               onSortChange={onSortChange}
             />
+            <TableCell>Activity</TableCell>
             <TableCell align="right">Active</TableCell>
           </TableRow>
         </TableHead>
@@ -138,6 +144,16 @@ export function UsersTable({
                 </Stack>
               </TableCell>
               <TableCell>{dateFormatter.format(new Date(user.createdAt))}</TableCell>
+              <TableCell>
+                <Button
+                  size="small"
+                  startIcon={<HistoryOutlinedIcon fontSize="small" />}
+                  onClick={() => onViewActivity(user)}
+                  sx={{ whiteSpace: "nowrap" }}
+                >
+                  History
+                </Button>
+              </TableCell>
               <TableCell align="right">
                 <UserStatusToggle
                   user={user}

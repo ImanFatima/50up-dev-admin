@@ -32,7 +32,7 @@ import type { Recipe, RecipeDetail, RecipeListItem } from "@/types/recipe";
 import { FeedbackSnackbar, type Feedback } from "@/components/common/FeedbackSnackbar";
 import { PageLoader } from "@/components/common/PageLoader";
 import { RecipeCard } from "@/components/recipes/RecipeCard";
-import { RecipeFormDialog } from "@/components/recipes/RecipeFormDialog";
+import { RecipeFormDialog, type RecipeImageFailure } from "@/components/recipes/RecipeFormDialog";
 import { RecipeTypeTabs, type RecipeTypeFilter } from "@/components/recipes/RecipeTypeTabs";
 import { DeleteRecipeDialog } from "@/components/recipes/DeleteRecipeDialog";
 
@@ -188,6 +188,18 @@ export function RecipesView() {
         : prev
     );
     setEditingRecipe((prev) => (prev && prev.id === updatedRecipe.id ? { ...prev, imageUrl: updatedRecipe.imageUrl } : prev));
+  }
+
+  /** The recipe is already saved and listed — say so plainly, so the admin doesn't re-create it, and explain what's missing. */
+  function handleImageStepFailed(recipe: Recipe, failure: RecipeImageFailure) {
+    setFeedback({
+      message: `"${recipe.name}" was saved, but its image wasn't updated. ${failure.message} Edit the recipe to try the image again.`,
+      severity: "warning",
+      ...(failure.showConnectDriveLink && {
+        actionHref: "/settings/integrations",
+        actionLabel: "Go to Settings",
+      }),
+    });
   }
 
   /** The list row doesn't carry enough to populate the edit form (no chefTip/instructions/ingredients/etc.) — fetch the full detail first. */
@@ -378,6 +390,7 @@ export function RecipesView() {
           onCreate={handleCreate}
           onUpdate={handleUpdate}
           onImageChange={handleImageChange}
+          onImageStepFailed={handleImageStepFailed}
           onCategoryCreated={handleCategoryCreated}
         />
 
@@ -392,6 +405,7 @@ export function RecipesView() {
           onCreate={handleCreate}
           onUpdate={handleUpdate}
           onImageChange={handleImageChange}
+          onImageStepFailed={handleImageStepFailed}
           onCategoryCreated={handleCategoryCreated}
         />
 

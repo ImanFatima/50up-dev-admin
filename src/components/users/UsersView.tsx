@@ -30,6 +30,7 @@ import { StatCard } from "@/components/common/StatCard";
 import { PageLoader } from "@/components/common/PageLoader";
 import { UsersTable } from "@/components/users/UsersTable";
 import { DeactivateUserDialog } from "@/components/users/DeactivateUserDialog";
+import { MemberActivityHistoryDialog } from "@/components/users/MemberActivityHistoryDialog";
 
 const PAGE_SIZE = 20;
 
@@ -60,6 +61,7 @@ export function UsersView() {
   const [listState, setListState] = useState<ListState>({ status: "loading" });
   const [isFetching, startFetchTransition] = useTransition();
   const [dialogUser, setDialogUser] = useState<AuthUser | null>(null);
+  const [activityUser, setActivityUser] = useState<AuthUser | null>(null);
   const [busyUserId, setBusyUserId] = useState<string | null>(null);
   const [verifyingUserId, setVerifyingUserId] = useState<string | null>(null);
   const [isMutating, setIsMutating] = useState(false);
@@ -245,6 +247,7 @@ export function UsersView() {
               onRequestDeactivate={setDialogUser}
               verifyingUserId={verifyingUserId}
               onVerifyEmail={handleVerifyEmail}
+              onViewActivity={setActivityUser}
             />
           </Box>
         )}
@@ -268,6 +271,8 @@ export function UsersView() {
         onCancel={() => setDialogUser(null)}
         onConfirm={handleConfirmDeactivate}
       />
+
+      <MemberActivityHistoryDialog user={activityUser} onClose={() => setActivityUser(null)} />
 
       <FeedbackSnackbar feedback={feedback} onClose={() => setFeedback(null)} />
     </Stack>
