@@ -158,7 +158,7 @@ function HistoryList({ userId }: { userId: string }) {
                   </Typography>
                   <Typography variant="caption" color="text.secondary" sx={{ whiteSpace: "nowrap" }}>
                     Strength {a.strengthMinutes} · Walking {a.walkingMinutes} · Other {a.otherExerciseMinutes} · Recreation{" "}
-                    {a.recreationMinutes}
+                    {a.recreationMinutes} · Cardio {a.highIntensityMinutes} (counts double)
                   </Typography>
                 </TableCell>
                 <TableCell sx={{ whiteSpace: "nowrap" }}>{TYPICAL_DAY_TEXT[a.typicalDay]}</TableCell>
@@ -177,9 +177,6 @@ function HistoryList({ userId }: { userId: string }) {
                 <TableCell align="right">{a.calories.toLocaleString()}</TableCell>
                 <TableCell sx={{ whiteSpace: "nowrap" }}>
                   {a.protein.min}–{a.protein.max} g
-                  <Typography variant="caption" color="text.secondary" sx={{ display: "block" }}>
-                    {a.proteinPerMealG} g / meal
-                  </Typography>
                 </TableCell>
                 <TableCell sx={{ whiteSpace: "nowrap" }}>
                   {a.carbs.min}–{a.carbs.max} g

@@ -9,6 +9,7 @@ import List from "@mui/material/List";
 import ListItemButton from "@mui/material/ListItemButton";
 import ListItemIcon from "@mui/material/ListItemIcon";
 import ListItemText from "@mui/material/ListItemText";
+import Badge from "@mui/material/Badge";
 import LogoutOutlinedIcon from "@mui/icons-material/LogoutOutlined";
 import { useAuth } from "@/lib/auth/auth-context";
 import { adminNavItems } from "@/components/layout/admin-nav-items";
@@ -18,9 +19,11 @@ export const ADMIN_SIDEBAR_WIDTH = 264;
 interface AdminSidebarProps {
   /** Called after a nav link is activated — used to close the mobile drawer. */
   onNavigate?: () => void;
+  /** A red count beside a nav item (by href), e.g. members with an URGENT flag. Hidden at 0. */
+  badges?: Record<string, number>;
 }
 
-export function AdminSidebar({ onNavigate }: AdminSidebarProps) {
+export function AdminSidebar({ onNavigate, badges = {} }: AdminSidebarProps) {
   const pathname = usePathname();
   const router = useRouter();
   const { logout } = useAuth();
@@ -80,6 +83,15 @@ export function AdminSidebar({ onNavigate }: AdminSidebarProps) {
                   },
                 }}
               />
+              {(badges[href] ?? 0) > 0 && (
+                <Badge
+                  badgeContent={badges[href]}
+                  color="error"
+                  max={99}
+                  aria-label={`${badges[href]} urgent`}
+                  sx={{ mr: isActive ? 1.5 : 1, "& .MuiBadge-badge": { position: "static", transform: "none", fontWeight: 700 } }}
+                />
+              )}
               {isActive && <ChevronRightIcon fontSize="small" sx={{ color: "primary.contrastText" }} />}
             </ListItemButton>
           );

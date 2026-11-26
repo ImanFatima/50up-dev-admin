@@ -56,7 +56,7 @@ function bandRangeText(bands: ActivityBand[], minimums: string[], index: number)
 }
 
 /**
- * The activity checklist's admin settings. Only wording and the minute bands are editable: the five
+ * The activity checklist's admin settings. Only wording and the minute bands are editable: the six
  * questions, the typical-day steps and the published multipliers are fixed by the scoring rule.
  */
 export function ActivityChecklistSettingsView() {
@@ -119,7 +119,7 @@ export function ActivityChecklistSettingsView() {
           Questions
         </Typography>
         <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
-          Members answer these five questions. You can reword them; the questions themselves and how they are scored stay
+          Members answer these six questions. You can reword them; the questions themselves and how they are scored stay
           the same.
         </Typography>
         <Stack spacing={2.5}>
@@ -217,7 +217,7 @@ export function ActivityChecklistSettingsView() {
           Activity levels and minute bands
         </Typography>
         <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
-          Her four minute answers are added up; the total decides her level. The multipliers are the standard published
+          Her five minute answers are added up (high-intensity cardio counts double); the total decides her level. The multipliers are the standard published
           values and can&apos;t be changed.
         </Typography>
         <Alert severity="info" sx={{ mb: 3 }}>

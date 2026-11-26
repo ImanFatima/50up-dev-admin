@@ -32,6 +32,19 @@ export interface FlaggedMember {
   flaggedAt: string;
 }
 
+/** Counts behind the admin notice and the sidebar badge. */
+export interface FlaggedSummary {
+  totalCount: number;
+  /** Flagged for a reason that also emails an URGENT alert (over 280 lb, carbs under 130 g). */
+  urgentCount: number;
+  /** When the most recently flagged urgent member became flagged; null when none. */
+  latestUrgentFlaggedAt: string | null;
+}
+
+export function getFlaggedSummary(): Promise<FlaggedSummary> {
+  return apiFetch<FlaggedSummary>("/admin/flagged-members/summary");
+}
+
 /** Currently flagged members, most recently flagged first (read-only). */
 export async function listFlaggedMembers(page: number, limit: number): Promise<{ members: FlaggedMember[]; meta: PageMeta }> {
   const envelope = await apiFetchEnvelope<FlaggedMember[], PageMeta>(`/admin/flagged-members?page=${page}&limit=${limit}`);
@@ -43,6 +56,7 @@ export type ActivityChecklistQuestionKey =
   | "WALKING_MINUTES"
   | "OTHER_EXERCISE_MINUTES"
   | "RECREATION_MINUTES"
+  | "HIGH_INTENSITY_MINUTES"
   | "TYPICAL_DAY";
 
 export type TypicalDay = "MOSTLY_SITTING" | "MIX" | "MOSTLY_ON_FEET";
@@ -80,7 +94,7 @@ export function getActivityChecklistSettings(): Promise<ActivityChecklistSetting
   return apiFetch<ActivityChecklistSettings>("/admin/activity-checklist");
 }
 
-/** Rewords a question; the five questions themselves are fixed. */
+/** Rewords a question; the six questions themselves are fixed. */
 export function updateChecklistQuestion(key: ActivityChecklistQuestionKey, text: string): Promise<ChecklistQuestion> {
   return apiFetch<ChecklistQuestion>(`/admin/activity-checklist/questions/${key}`, { method: "PATCH", body: { text } });
 }
@@ -108,6 +122,8 @@ export interface ActivityAttempt {
   walkingMinutes: number;
   otherExerciseMinutes: number;
   recreationMinutes: number;
+  /** HIIT, spin, running, boot camp — counts double in totalMinutes. */
+  highIntensityMinutes: number;
   typicalDay: TypicalDay;
   totalMinutes: number;
   bandLevelName: string;
@@ -121,7 +137,6 @@ export interface ActivityAttempt {
   carbs: GramRange;
   fat: GramRange;
   fiber: GramRange;
-  proteinPerMealG: number;
   flagReasons: MemberFlagReason[];
 }
 
